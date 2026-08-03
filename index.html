@@ -379,26 +379,29 @@
     }
 
     .load-card {
-      margin-top: 10px;
-      padding: 10px;
-      border-radius: 12px;
-      background: rgba(255,255,255,0.04);
-      border: 1px solid rgba(255,255,255,0.08);
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(46,196,182,0.16), rgba(255,200,87,0.10));
+      border: 1px solid rgba(46,196,182,0.28);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.03);
       display: grid;
-      gap: 6px;
+      gap: 8px;
     }
 
     .load-label {
-      color: var(--muted);
+      color: var(--text);
       font-size: 0.84rem;
+      font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
     }
 
     .load-meter {
-      height: 8px;
+      height: 12px;
       border-radius: 999px;
-      background: rgba(255,255,255,0.08);
+      background: rgba(7,17,31,0.35);
+      border: 1px solid rgba(255,255,255,0.08);
       overflow: hidden;
     }
 
@@ -408,12 +411,19 @@
       border-radius: inherit;
       background: linear-gradient(90deg, var(--teal), var(--amber));
       transition: width 180ms ease;
+      box-shadow: 0 0 10px rgba(46,196,182,0.25);
     }
 
     .load-value {
       color: var(--text);
-      font-size: 0.9rem;
+      font-size: 0.95rem;
       font-weight: 700;
+    }
+
+    .load-note {
+      color: var(--muted);
+      font-size: 0.84rem;
+      line-height: 1.4;
     }
 
     .host-box, .hypervisor, .vm-box, .resource-layer {
@@ -756,8 +766,9 @@
           </div>
           <div class="load-card">
             <div class="load-label">Physical Server Load</div>
-            <div class="load-meter"><span id="serverLoadBar" style="width: 0%;"></span></div>
-            <div class="load-value" id="serverLoadValue">0%</div>
+            <div class="load-meter"><span id="serverLoadBar" style="width: 44%;"></span></div>
+            <div class="load-value" id="serverLoadValue">44%</div>
+            <div class="load-note">This meter shows the overall demand on the host where the VMs are running.</div>
           </div>
           <div class="legend">
             <span><i style="background: var(--teal);"></i>Enabled</span>

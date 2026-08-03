@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cloud Deployment & Virtualization Simulator</title>
+  <style>
+    :root {
+      --bg: #07111f;
+      --panel: #0f213d;
+      --panel-2: #142b46;
+      --text: #e8f5ff;
+      --muted: #8ea6bd;
+      --teal: #2ec4b6;
+      --teal-2: #1f9c91;
+      --amber: #ffc857;
+      --amber-2: #ff9f1c;
+      --danger: #ef476f;
+      --border: rgba(255,255,255,0.08);
+      --shadow: 0 20px 35px rgba(0,0,0,0.25);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+      background: linear-gradient(140deg, var(--bg), #091d35);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .app {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: grid;
+      gap: 20px;
+    }
+
+    .hero, .panel {
+      background: rgba(15, 33, 61, 0.95);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .hero {
+      padding: 24px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: 1.9rem;
+      color: var(--teal);
+    }
+
+    .hero p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      max-width: 720px;
+    }
+
+    .pill {
+      border: 1px solid rgba(46,196,182,0.3);
+      color: var(--teal);
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: rgba(46,196,182,0.1);
+      font-size: 0.95rem;
+      white-space: nowrap;
+    }
+
+    .panel {
+      padding: 20px 22px;
+    }
+
+    .panel h2 {
+      margin: 0 0 8px;
+      font-size: 1.2rem;
+      color: var(--amber);
+    }
+
+    .panel .subtext {
+      color: var(--muted);
+      margin: 0 0 16px;
+      font-size: 0.95rem;
+    }
+
+    .info-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      margin-left: 8px;
+      border-radius: 50%;
+      background: rgba(255,200,87,0.18);
+      color: var(--amber);
+      font-size: 0.8rem;
+      cursor: help;
+      border: 1px solid rgba(255,200,87,0.3);
+      vertical-align: middle;
+    }
+
+    .service-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .service-card {
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(20,43,70,0.95), rgba(15,33,61,0.95));
+      border-radius: 16px;
+      padding: 14px;
+      cursor: pointer;
+      transition: 180ms ease;
+      min-height: 340px;
+    }
+
+    .service-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(46,196,182,0.4);
+    }
+
+    .service-card.active {
+      border-color: var(--teal);
+      box-shadow: inset 0 0 0 1px rgba(46,196,182,0.35);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .service-card h3 {
+      margin: 0;
+      font-size: 1.06rem;
+      color: var(--text);
+    }
+
+    .service-card .definition {
+      color: var(--muted);
+      font-size: 0.95rem;
+      min-height: 50px;
+      margin-bottom: 10px;
+    }
+
+    .stack {
+      display: grid;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .stack-layer {
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      color: #081421;
+      font-weight: 700;
+      border: 1px solid rgba(0,0,0,0.08);
+    }
+
+    .stack-layer.provider {
+      background: linear-gradient(90deg, var(--teal), #2fdac2);
+    }
+
+    .stack-layer.customer {
+      background: linear-gradient(90deg, var(--amber), #ffca6a);
+    }
+
+    .toggle-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .toggle-card {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      background: var(--panel-2);
+      min-height: 200px;
+      transition: 180ms ease;
+    }
+
+    .toggle-card.active {
+      border-color: var(--teal);
+      box-shadow: inset 0 0 0 1px rgba(46,196,182,0.25);
+    }
+
+    .toggle-card .topline {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .toggle-card h3 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .sketch {
+      display: grid;
+      gap: 8px;
+      margin-top: 8px;
+      align-items: center;
+    }
+
+    .sketch-box {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.05);
+      color: var(--text);
+      font-size: 0.9rem;
+      border: 1px dashed rgba(255,255,255,0.14);
+      text-align: center;
+    }
+
+    .sketch-link {
+      height: 6px;
+      background: linear-gradient(90deg, var(--teal), var(--amber));
+      border-radius: 999px;
+      opacity: 0.8;
+    }
+
+    .tradeoff {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.4;
+    }
+
+    .virtual-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .module {
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(20,43,70,0.95), rgba(15,33,61,0.95));
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .module.disabled {
+      opacity: 0.6;
+    }
+
+    .module-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .switch {
+      position: relative;
+      width: 54px;
+      height: 30px;
+      display: inline-block;
+      cursor: pointer;
+    }
+
+    .switch input { display: none; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.15);
+      transition: 180ms ease;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      left: 3px;
+      top: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #fff;
+      transition: 180ms ease;
+    }
+    .switch input:checked + .slider {
+      background: rgba(46,196,182,0.35);
+      border-color: rgba(46,196,182,0.4);
+    }
+    .switch input:checked + .slider::before {
+      transform: translateX(24px);
+      background: var(--teal);
+    }
+
+    .storage-controls label, .volume-row label {
+      display: block;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input[type="range"], input[type="number"], select {
+      width: 100%;
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 10px;
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      padding: 8px 10px;
+      font: inherit;
+      margin-bottom: 8px;
+    }
+
+    .bar-wrap {
+      margin-top: 10px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      height: 10px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--teal), var(--amber));
+      border-radius: inherit;
+      transition: width 180ms ease;
+    }
+
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .volumes {
+      display: grid;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .volume-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      align-items: end;
+    }
+
+    .volume-row .chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      padding: 6px 8px;
+      background: rgba(46,196,182,0.12);
+      color: var(--teal);
+      font-size: 0.8rem;
+      border: 1px solid rgba(46,196,182,0.22);
+      max-width: fit-content;
+      margin-bottom: 6px;
+    }
+
+    .host-visual {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+      grid-template-columns: 1fr 1fr 1fr;
+      align-items: center;
+    }
+
+    .host-box, .hypervisor, .vm-box {
+      border-radius: 14px;
+      padding: 10px;
+      text-align: center;
+      border: 1px solid rgba(255,255,255,0.13);
+      background: rgba(255,255,255,0.05);
+      color: var(--text);
+      min-height: 72px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .hypervisor {
+      background: linear-gradient(90deg, rgba(255,200,87,0.12), rgba(46,196,182,0.12));
+      color: var(--amber);
+      font-weight: 700;
+    }
+
+    .vm-box {
+      border: 1px dashed rgba(46,196,182,0.3);
+      background: rgba(46,196,182,0.1);
+    }
+
+    .vm-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .vm-card {
+      border-radius: 16px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      padding: 12px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .vm-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .vm-title {
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .status-light {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #5f6976;
+      box-shadow: 0 0 0 2px rgba(255,255,255,0.08);
+    }
+
+    .dot.running { background: var(--teal); box-shadow: 0 0 0 3px rgba(46,196,182,0.2); }
+
+    .toggle-btn {
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 8px 10px;
+      cursor: pointer;
+      font: inherit;
+    }
+
+    .toggle-btn.active {
+      background: rgba(46,196,182,0.2);
+      border-color: rgba(46,196,182,0.35);
+      color: var(--teal);
+    }
+
+    .resource-list {
+      display: grid;
+      gap: 8px;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .resource-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .meter {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      overflow: hidden;
+    }
+
+    .meter > span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--teal), var(--amber));
+      transition: width 180ms ease;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .summary-card {
+      border-radius: 14px;
+      padding: 12px;
+      background: radial-gradient(circle at top left, rgba(46,196,182,0.16), transparent 70%), rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .summary-card .value {
+      display: block;
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-top: 4px;
+      color: var(--text);
+    }
+
+    .summary-card .label {
+      font-size: 0.84rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: 1.4fr 0.8fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    canvas {
+      width: 100%;
+      height: 360px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(7,17,31,0.95), rgba(10,24,40,0.95));
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .side-panel {
+      display: grid;
+      gap: 12px;
+    }
+
+    .kpi-card {
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+    }
+
+    .boot-info {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(46,196,182,0.08);
+      border: 1px solid rgba(46,196,182,0.18);
+      display: grid;
+      gap: 6px;
+    }
+
+    .boot-title {
+      color: var(--teal);
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+
+    .boot-steps {
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.4;
+    }
+
+    .boot-progress {
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.1);
+      overflow: hidden;
+    }
+
+    .boot-progress > span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--teal), var(--amber));
+      transition: width 180ms ease;
+    }
+
+    .boot-time {
+      color: var(--amber);
+      font-size: 0.8rem;
+    }
+
+    .legend {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 0.87rem;
+      margin-top: 8px;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend i {
+      width: 10px;
+      height: 10px;
+      display: inline-block;
+      border-radius: 50%;
+    }
+
+    @media (max-width: 1100px) {
+      .service-grid, .toggle-grid, .virtual-grid, .dashboard, .summary, .vm-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="hero">
+      <div>
+        <h1>Cloud Deployment & Virtualization Simulator</h1>
+        <p>Explore how service models, deployment choices, and virtualization layers shape a cloud architecture for business students.</p>
+      </div>
+      <div class="pill">Interactive learning lab</div>
+    </section>
+
+    <section class="panel">
+      <h2>1. Service Model Selector <span class="info-icon" title="A service model defines who manages the technology stack and where the customer’s responsibility begins.">i</span></h2>
+      <p class="subtext">Choose the cloud model to see how responsibilities shift between provider and customer.</p>
+      <div class="service-grid" id="serviceCards"></div>
+    </section>
+
+    <section class="panel">
+      <h2>2. Deployment Model Selector <span class="info-icon" title="Deployment model describes where the cloud resources are hosted and who owns the infrastructure.">i</span></h2>
+      <p class="subtext">Compare private, public, and hybrid approaches using simple architecture sketches.</p>
+      <div class="toggle-grid" id="deploymentCards"></div>
+    </section>
+
+    <section class="panel">
+      <h2>3. Virtualization Panel <span class="info-icon" title="Virtualization hides physical resources behind software layers so many virtual machines can share the same hardware.">i</span></h2>
+      <p class="subtext">Turn on storage and server virtualization modules to influence the architecture canvas.</p>
+      <div class="virtual-grid">
+        <div class="module" id="storageModule">
+          <div class="module-head">
+            <div>
+              <strong>Storage Virtualization</strong>
+              <div class="subtext" style="margin: 4px 0 0;">Create a virtual storage pool and allocate space.</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="storageToggle" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="storage-controls">
+            <label for="poolSize">Pool size: <span id="poolSizeValue">2.0 TB</span></label>
+            <input type="range" id="poolSize" min="500" max="10000" step="100" value="2000" />
+            <label for="volumeCount">Number of volumes</label>
+            <input type="number" id="volumeCount" min="2" max="4" value="3" />
+            <div id="volumeInputs"></div>
+            <div class="bar-wrap">
+              <div class="bar-fill" id="storageBar" style="width: 60%;"></div>
+            </div>
+            <div class="bar-meta">
+              <span id="storageUsed">Used 1.2 TB</span>
+              <span id="storageFree">Free 0.8 TB</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="module" id="serverModule">
+          <div class="module-head">
+            <div>
+              <strong>App / Server Virtualization</strong>
+              <div class="subtext" style="margin: 4px 0 0;">Show how a host runs multiple virtual machines.</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="serverToggle" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="host-visual">
+            <div class="host-box">Physical Host<br /><small>Intel Xeon</small></div>
+            <div class="hypervisor">Hypervisor<br /><small>Type 1</small></div>
+            <div class="vm-box">VMs<br /><small>Shared resources</small></div>
+          </div>
+          <div class="legend">
+            <span><i style="background: var(--teal);"></i>Enabled</span>
+            <span><i style="background: var(--amber);"></i>Shared layer</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>4. Virtual Machine Manager <span class="info-icon" title="A virtual machine is a software-based computer that runs applications on shared hardware.">i</span></h2>
+      <p class="subtext">Toggle each sample VM to see how host demand changes in real time.</p>
+      <div class="summary" id="hostSummary"></div>
+      <div class="vm-grid" id="vmGrid"></div>
+    </section>
+
+    <section class="panel">
+      <h2>5. Output / Visualization Dashboard <span class="info-icon" title="This canvas combines the service model, deployment model, virtualization layer, and running VMs into one architecture view.">i</span></h2>
+      <p class="subtext">Watch the architecture diagram and KPIs update live as you make selections.</p>
+      <div class="dashboard">
+        <div>
+          <canvas id="vizCanvas" width="900" height="420"></canvas>
+        </div>
+        <div class="side-panel">
+          <div class="kpi-card"><strong>Running VMs</strong><span class="value" id="kpiRunning">0</span></div>
+          <div class="kpi-card"><strong>Host Utilization</strong><span class="value" id="kpiUtil">0%</span></div>
+          <div class="kpi-card"><strong>Storage Allocation</strong><span class="value" id="kpiStorage">0 / 0</span></div>
+          <div class="kpi-card"><strong>Architecture Label</strong><span class="value" id="kpiLabel">Public Cloud / PaaS / Server Virtualization</span></div>
+          <div class="kpi-card"><strong>Boot Trace</strong><div class="value" id="bootTrace" style="font-size: 0.94rem; line-height: 1.4; margin-top: 6px;">No VM booting right now.</div></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const serviceModels = [
+      {
+        id: 'iaas',
+        title: 'IaaS',
+        definition: 'Infrastructure as a Service gives the customer virtualized hardware and networking, while the provider owns the physical data center.',
+        stack: [
+          { name: 'Application', owner: 'customer' },
+          { name: 'Runtime', owner: 'customer' },
+          { name: 'OS', owner: 'customer' },
+          { name: 'Virtualization', owner: 'provider' },
+          { name: 'Servers', owner: 'provider' },
+          { name: 'Storage', owner: 'provider' },
+          { name: 'Networking', owner: 'provider' }
+        ]
+      },
+      {
+        id: 'paas',
+        title: 'PaaS',
+        definition: 'Platform as a Service provides an application environment, so the customer focuses on building solutions instead of managing servers.',
+        stack: [
+          { name: 'Application', owner: 'customer' },
+          { name: 'Runtime', owner: 'provider' },
+          { name: 'OS', owner: 'provider' },
+          { name: 'Virtualization', owner: 'provider' },
+          { name: 'Servers', owner: 'provider' },
+          { name: 'Storage', owner: 'provider' },
+          { name: 'Networking', owner: 'provider' }
+        ]
+      },
+      {
+        id: 'saas',
+        title: 'SaaS',
+        definition: 'Software as a Service delivers a ready-to-use application, with the provider managing almost everything beneath it.',
+        stack: [
+          { name: 'Application', owner: 'provider' },
+          { name: 'Runtime', owner: 'provider' },
+          { name: 'OS', owner: 'provider' },
+          { name: 'Virtualization', owner: 'provider' },
+          { name: 'Servers', owner: 'provider' },
+          { name: 'Storage', owner: 'provider' },
+          { name: 'Networking', owner: 'provider' }
+        ]
+      }
+    ];
+
+    const deploymentModels = [
+      {
+        id: 'private',
+        title: 'Private Cloud',
+        sketch: ['On-prem servers', 'Private data center', 'Dedicated access'],
+        tradeoff: 'Most control, but higher cost and slower elasticity.'
+      },
+      {
+        id: 'public',
+        title: 'Public Cloud',
+        sketch: ['Shared provider data center', 'Elastic capacity', 'Pay as you grow'],
+        tradeoff: 'Best scalability and lower upfront cost, with less direct control.'
+      },
+      {
+        id: 'hybrid',
+        title: 'Hybrid Cloud',
+        sketch: ['On-prem servers', 'Provider data center', 'Secure connection'],
+        tradeoff: 'Balanced flexibility, combining control with scalable public resources.'
+      }
+    ];
+
+    const state = {
+      service: 'paas',
+      deployment: 'public',
+      storageEnabled: true,
+      serverEnabled: true,
+      poolSizeGb: 2000,
+      volumeCount: 3,
+      volumes: [
+        { name: 'Sales-Vol', capacity: 600 },
+        { name: 'App-Vol', capacity: 700 },
+        { name: 'Backup-Vol', capacity: 500 }
+      ],
+      vms: [
+        { id: 1, name: 'Web-VM01', vcpu: 2, ram: 4, storage: 80, running: true, bootState: 'ready', bootElapsed: 0, bootTotal: 5, bootPercent: 100, cpu: 38, ramUse: 45, storageUse: 60 },
+        { id: 2, name: 'DB-VM02', vcpu: 4, ram: 8, storage: 150, running: true, bootState: 'ready', bootElapsed: 0, bootTotal: 5, bootPercent: 100, cpu: 62, ramUse: 72, storageUse: 80 },
+        { id: 3, name: 'App-VM03', vcpu: 2, ram: 6, storage: 100, running: false, bootState: 'stopped', bootElapsed: 0, bootTotal: 5, bootPercent: 0, cpu: 0, ramUse: 0, storageUse: 0 },
+        { id: 4, name: 'Test-VM04', vcpu: 1, ram: 2, storage: 50, running: true, bootState: 'ready', bootElapsed: 0, bootTotal: 5, bootPercent: 100, cpu: 22, ramUse: 18, storageUse: 40 }
+      ],
+      activeBootVmId: null
+    };
+
+    function formatGb(value) {
+      return `${value} GB`;
+    }
+
+    function formatTb(valueGb) {
+      const tb = valueGb / 1024;
+      return tb >= 1 ? `${tb.toFixed(1)} TB` : `${valueGb} GB`;
+    }
+
+    function startVmBoot(vm) {
+      vm.bootState = 'booting';
+      vm.bootElapsed = 0;
+      vm.bootPercent = 0;
+      vm.running = false;
+      state.activeBootVmId = vm.id;
+      renderVMs();
+      renderDashboard();
+    }
+
+    function stopVmBoot(vm) {
+      vm.bootState = 'stopped';
+      vm.bootElapsed = 0;
+      vm.bootPercent = 0;
+      vm.running = false;
+      vm.cpu = 0;
+      vm.ramUse = 0;
+      vm.storageUse = 0;
+      if (state.activeBootVmId === vm.id) {
+        state.activeBootVmId = null;
+      }
+      renderVMs();
+      renderDashboard();
+    }
+
+    function renderServices() {
+      const container = document.getElementById('serviceCards');
+      container.innerHTML = '';
+      serviceModels.forEach(model => {
+        const card = document.createElement('button');
+        card.className = 'service-card' + (state.service === model.id ? ' active' : '');
+        card.type = 'button';
+        card.innerHTML = `
+          <div class="card-top">
+            <h3>${model.title}</h3>
+            <span class="info-icon" title="${model.definition}">i</span>
+          </div>
+          <div class="definition">${model.definition}</div>
+          <div class="stack">
+            ${model.stack.map(layer => `<div class="stack-layer ${layer.owner}">${layer.name}</div>`).join('')}
+          </div>
+        `;
+        card.addEventListener('click', () => {
+          state.service = model.id;
+          renderServices();
+          renderDashboard();
+        });
+        container.appendChild(card);
+      });
+    }
+
+    function renderDeployment() {
+      const container = document.getElementById('deploymentCards');
+      container.innerHTML = '';
+      deploymentModels.forEach(model => {
+        const card = document.createElement('div');
+        card.className = 'toggle-card' + (state.deployment === model.id ? ' active' : '');
+        card.innerHTML = `
+          <div class="topline">
+            <h3>${model.title}</h3>
+            <button class="toggle-btn ${state.deployment === model.id ? 'active' : ''}" data-id="${model.id}">Select</button>
+          </div>
+          <div class="sketch">
+            ${model.sketch.map(item => `<div class="sketch-box">${item}</div>`).join('')}
+            ${model.id === 'hybrid' ? '<div class="sketch-link"></div>' : ''}
+          </div>
+          <div class="tradeoff">${model.tradeoff}</div>
+        `;
+        card.querySelector('.toggle-btn').addEventListener('click', () => {
+          state.deployment = model.id;
+          renderDeployment();
+          renderDashboard();
+        });
+        container.appendChild(card);
+      });
+    }
+
+    function renderStorageVolumes() {
+      const container = document.getElementById('volumeInputs');
+      container.innerHTML = '';
+      const count = Math.max(2, Math.min(4, state.volumeCount));
+      state.volumes = state.volumes.slice(0, count);
+      while (state.volumes.length < count) {
+        state.volumes.push({ name: `Vol-${state.volumes.length + 1}`, capacity: 250 });
+      }
+      const rows = [];
+      state.volumes.forEach((vol, index) => {
+        rows.push(`
+          <div class="volumes">
+            <div class="volume-row">
+              <div>
+                <label for="volName${index}">Volume ${index + 1}</label>
+                <input id="volName${index}" type="text" value="${vol.name}" data-index="${index}" />
+              </div>
+              <div>
+                <label for="volCap${index}">Capacity (GB)</label>
+                <input id="volCap${index}" type="number" min="50" max="5000" value="${vol.capacity}" data-index="${index}" />
+              </div>
+            </div>
+          </div>
+        `);
+      });
+      container.innerHTML = rows.join('');
+      container.querySelectorAll('input').forEach(input => {
+        input.addEventListener('input', (event) => {
+          const index = Number(event.target.dataset.index);
+          if (event.target.type === 'text') {
+            state.volumes[index].name = event.target.value;
+          } else {
+            state.volumes[index].capacity = Number(event.target.value || 0);
+          }
+          renderDashboard();
+        });
+      });
+      updateStorageBar();
+    }
+
+    function updateStorageBar() {
+      const totalAllocated = state.volumes.reduce((sum, vol) => sum + vol.capacity, 0);
+      const sizeGb = state.poolSizeGb;
+      const percent = Math.min(100, (totalAllocated / sizeGb) * 100);
+      document.getElementById('storageBar').style.width = `${percent}%`;
+      document.getElementById('storageUsed').textContent = `Used ${formatGb(totalAllocated)}`;
+      document.getElementById('storageFree').textContent = `Free ${formatGb(Math.max(0, sizeGb - totalAllocated))}`;
+      document.getElementById('poolSizeValue').textContent = formatTb(state.poolSizeGb);
+      document.getElementById('storageModule').classList.toggle('disabled', !state.storageEnabled);
+    }
+
+    function renderVMs() {
+      const container = document.getElementById('vmGrid');
+      container.innerHTML = '';
+      state.vms.forEach(vm => {
+        const card = document.createElement('div');
+        card.className = 'vm-card';
+        const statusLabel = vm.bootState === 'booting' ? 'Booting' : vm.running ? 'Running' : 'Stopped';
+        const buttonLabel = vm.bootState === 'booting' ? 'Booting…' : vm.running ? 'Turn Off' : 'Turn On';
+        card.innerHTML = `
+          <div class="vm-top">
+            <div class="vm-title">${vm.name}</div>
+            <div class="status-light">
+              <span class="dot ${vm.running ? 'running' : ''}"></span>
+              ${statusLabel}
+            </div>
+          </div>
+          <div class="resource-list">
+            <div class="resource-row"><span>vCPU</span><strong>${vm.vcpu}</strong></div>
+            <div class="resource-row"><span>RAM</span><strong>${vm.ram} GB</strong></div>
+            <div class="resource-row"><span>Storage</span><strong>${vm.storage} GB</strong></div>
+          </div>
+          <button class="toggle-btn ${vm.running ? 'active' : ''}" data-id="${vm.id}">${buttonLabel}</button>
+          <div class="boot-info">
+            <div class="boot-title">${vm.bootState === 'booting' ? 'Booting on host' : vm.running ? 'Connected to host' : 'Offline'}</div>
+            <div class="boot-steps">Power on → BIOS → Guest OS → Ready</div>
+            ${vm.bootState === 'booting' ? `<div class="boot-progress"><span style="width:${vm.bootPercent}%"></span></div>` : '<div class="boot-progress"><span style="width:100%"></span></div>'}
+            <div class="boot-time">${vm.bootState === 'booting' ? `${vm.bootElapsed.toFixed(1)}s / ${vm.bootTotal.toFixed(1)}s` : vm.running ? 'Ready and connected to the physical server' : 'Stopped'}</div>
+          </div>
+          <div class="resource-list">
+            <div class="resource-row"><span>CPU</span><strong>${vm.running ? vm.cpu : 0}%</strong></div>
+            <div class="meter"><span style="width: ${vm.running ? vm.cpu : 0}%;"></span></div>
+            <div class="resource-row"><span>RAM</span><strong>${vm.running ? vm.ramUse : 0}%</strong></div>
+            <div class="meter"><span style="width: ${vm.running ? vm.ramUse : 0}%;"></span></div>
+          </div>
+        `;
+        card.querySelector('.toggle-btn').addEventListener('click', () => {
+          if (vm.bootState === 'booting') {
+            stopVmBoot(vm);
+            return;
+          }
+          if (vm.running) {
+            vm.running = false;
+            vm.bootState = 'stopped';
+            vm.bootElapsed = 0;
+            vm.bootPercent = 0;
+            vm.cpu = 0;
+            vm.ramUse = 0;
+            vm.storageUse = 0;
+          } else {
+            startVmBoot(vm);
+          }
+          renderVMs();
+          renderDashboard();
+        });
+        container.appendChild(card);
+      });
+    }
+
+    function renderSummary() {
+      const runningVms = state.vms.filter(vm => vm.running);
+      const totalCpu = runningVms.reduce((sum, vm) => sum + vm.vcpu * (vm.cpu / 100), 0);
+      const totalRam = runningVms.reduce((sum, vm) => sum + vm.ram * (vm.ramUse / 100), 0);
+      const totalStorage = runningVms.reduce((sum, vm) => sum + vm.storage * (vm.storageUse / 100), 0);
+      const hostCpuPct = Math.min(100, Math.round((totalCpu / 24) * 100));
+      const hostRamPct = Math.min(100, Math.round((totalRam / 32) * 100));
+      const hostStoragePct = Math.min(100, Math.round((totalStorage / 600) * 100));
+      const hostUtil = Math.round((hostCpuPct + hostRamPct + hostStoragePct) / 3);
+      const container = document.getElementById('hostSummary');
+      container.innerHTML = `
+        <div class="summary-card">
+          <div class="label">CPU Load</div>
+          <span class="value">${totalCpu.toFixed(1)} / 24 vCPU</span>
+        </div>
+        <div class="summary-card">
+          <div class="label">RAM Load</div>
+          <span class="value">${totalRam.toFixed(1)} / 32 GB</span>
+        </div>
+        <div class="summary-card">
+          <div class="label">Storage Load</div>
+          <span class="value">${totalStorage.toFixed(0)} / 600 GB</span>
+        </div>
+        <div class="summary-card">
+          <div class="label">Host Utilization</div>
+          <span class="value">${hostUtil}%</span>
+        </div>
+      `;
+      document.getElementById('kpiRunning').textContent = `${runningVms.length}`;
+      document.getElementById('kpiUtil').textContent = `${hostUtil}%`;
+      document.getElementById('kpiStorage').textContent = `${Math.round(totalStorage)}/${600} GB`;
+
+      const bootVm = state.vms.find(vm => vm.bootState === 'booting') || state.vms.find(vm => vm.id === state.activeBootVmId) || state.vms.find(vm => vm.running && vm.id === state.activeBootVmId) || null;
+      if (bootVm) {
+        document.getElementById('bootTrace').innerHTML = `${bootVm.name}: connected to the physical server through the hypervisor.<br>Boot: Power on → BIOS → Guest OS → Ready<br>Time: ${bootVm.bootState === 'booting' ? `${bootVm.bootElapsed.toFixed(1)}s / ${bootVm.bootTotal.toFixed(1)}s` : 'Ready now'}`;
+      } else {
+        document.getElementById('bootTrace').textContent = 'No VM booting right now.';
+      }
+    }
+
+    function drawDashboard() {
+      const canvas = document.getElementById('vizCanvas');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const service = serviceModels.find(model => model.id === state.service);
+      const deployment = deploymentModels.find(model => model.id === state.deployment);
+      const runningVms = state.vms.filter(vm => vm.running);
+      const storageEnabled = state.storageEnabled;
+      const serverEnabled = state.serverEnabled;
+
+      // background panel
+      ctx.fillStyle = '#07111f';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(24, 24, canvas.width - 48, canvas.height - 48);
+
+      // title
+      ctx.fillStyle = '#2ec4b6';
+      ctx.font = 'bold 20px Segoe UI';
+      ctx.fillText('Live Architecture Overview', 48, 60);
+      ctx.font = '14px Segoe UI';
+      ctx.fillStyle = '#8ea6bd';
+      ctx.fillText('Service + deployment + virtualization + VMs', 48, 84);
+
+      // layers
+      const layers = [
+        { label: 'Application', x: 70, y: 130, color: service.id === 'saas' ? '#2ec4b6' : '#ffc857' },
+        { label: 'Runtime', x: 70, y: 180, color: service.id === 'paas' || service.id === 'saas' ? '#2ec4b6' : '#ffc857' },
+        { label: 'OS', x: 70, y: 230, color: service.id === 'paas' || service.id === 'saas' ? '#2ec4b6' : '#ffc857' },
+        { label: 'Virtualization', x: 70, y: 280, color: serverEnabled ? '#2ec4b6' : '#ffc857' },
+        { label: 'Servers', x: 70, y: 330, color: state.deployment === 'private' ? '#2ec4b6' : '#ffc857' },
+        { label: 'Storage', x: 70, y: 380, color: storageEnabled ? '#2ec4b6' : '#ffc857' },
+        { label: 'Networking', x: 70, y: 430, color: '#2ec4b6' }
+      ];
+
+      layers.forEach(layer => {
+        const height = 32;
+        ctx.fillStyle = layer.color;
+        ctx.fillRect(layer.x, layer.y, 180, height);
+        ctx.fillStyle = '#07111f';
+        ctx.font = '13px Segoe UI';
+        ctx.fillText(layer.label, layer.x + 12, layer.y + 21);
+      });
+
+      // deployment sketch
+      ctx.fillStyle = '#142b46';
+      ctx.fillRect(300, 120, 220, 180);
+      ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+      ctx.strokeRect(300, 120, 220, 180);
+      ctx.fillStyle = '#e8f5ff';
+      ctx.font = 'bold 15px Segoe UI';
+      ctx.fillText(`${deployment.title}`, 320, 150);
+      ctx.font = '13px Segoe UI';
+      ctx.fillStyle = '#8ea6bd';
+      ctx.fillText(deployment.id === 'private' ? 'On-prem servers' : deployment.id === 'public' ? 'Provider data center' : 'On-prem + provider', 320, 180);
+      ctx.fillText(deployment.id === 'hybrid' ? 'Secure link between sites' : 'Shared resources', 320, 205);
+
+      // virtualization zone
+      ctx.fillStyle = '#142b46';
+      ctx.fillRect(560, 120, 250, 180);
+      ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+      ctx.strokeRect(560, 120, 250, 180);
+      ctx.fillStyle = '#e8f5ff';
+      ctx.font = 'bold 15px Segoe UI';
+      ctx.fillText('Virtualization Layer', 580, 150);
+      ctx.font = '13px Segoe UI';
+      ctx.fillStyle = '#8ea6bd';
+      ctx.fillText(`Storage: ${storageEnabled ? 'Enabled' : 'Off'}`, 580, 180);
+      ctx.fillText(`Server: ${serverEnabled ? 'Enabled' : 'Off'}`, 580, 205);
+      ctx.fillText(`Pool: ${formatTb(state.poolSizeGb)}`, 580, 230);
+
+      const bootVm = state.vms.find(vm => vm.bootState === 'booting') || state.vms.find(vm => vm.id === state.activeBootVmId) || null;
+      if (bootVm) {
+        ctx.strokeStyle = '#2ec4b6';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(290, 170);
+        ctx.lineTo(360, 170);
+        ctx.lineTo(520, 170);
+        ctx.stroke();
+        ctx.fillStyle = '#ffc857';
+        ctx.font = 'bold 13px Segoe UI';
+        ctx.fillText('Host → Hypervisor → VM', 340, 155);
+        ctx.fillStyle = '#e8f5ff';
+        ctx.font = '13px Segoe UI';
+        ctx.fillText(`${bootVm.name} attached to the physical server`, 340, 255);
+        ctx.fillText(`Boot trace: ${bootVm.bootElapsed.toFixed(1)}s / ${bootVm.bootTotal.toFixed(1)}s`, 340, 275);
+      } else {
+        ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(290, 170);
+        ctx.lineTo(520, 170);
+        ctx.stroke();
+        ctx.fillStyle = '#8ea6bd';
+        ctx.font = '13px Segoe UI';
+        ctx.fillText('Turning on a VM shows the host connection and boot path', 320, 255);
+      }
+
+      // VM zone
+      ctx.fillStyle = '#142b46';
+      ctx.fillRect(300, 330, 510, 70);
+      ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+      ctx.strokeRect(300, 330, 510, 70);
+      ctx.fillStyle = '#e8f5ff';
+      ctx.font = 'bold 15px Segoe UI';
+      ctx.fillText('Running VMs', 320, 360);
+      ctx.fillStyle = '#8ea6bd';
+      ctx.font = '13px Segoe UI';
+      ctx.fillText(runningVms.map(vm => vm.name).join(' • ') || 'No VMs running', 320, 385);
+
+      // resource chart
+      const chartY = 305;
+      const chartW = 150;
+      const chartH = 100;
+      ctx.fillStyle = '#142b46';
+      ctx.fillRect(680, 310, 120, 120);
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.strokeRect(680, 310, 120, 120);
+      const runningCount = runningVms.length;
+      const barHeight = 26;
+      const barWidth = 70;
+      ctx.fillStyle = '#2ec4b6';
+      ctx.fillRect(700, 340, barWidth, barHeight);
+      ctx.fillStyle = '#ffc857';
+      ctx.fillRect(700, 376, Math.max(20, runningCount * 14), barHeight);
+      ctx.fillStyle = '#e8f5ff';
+      ctx.font = '12px Segoe UI';
+      ctx.fillText('VM load', 700, 332);
+      ctx.fillText(`${runningCount} running`, 700, 420);
+
+      document.getElementById('kpiLabel').textContent = `${deployment.title} / ${service.title} / ${serverEnabled ? 'Server Virtualization' : 'No Server Virtualization'}`;
+    }
+
+    function renderDashboard() {
+      renderSummary();
+      updateStorageBar();
+      drawDashboard();
+      const service = serviceModels.find(model => model.id === state.service);
+      const deployment = deploymentModels.find(model => model.id === state.deployment);
+      document.getElementById('kpiLabel').textContent = `${deployment.title} / ${service.title} / ${state.serverEnabled ? 'Server Virtualization Enabled' : 'Server Virtualization Off'}`;
+    }
+
+    function setupControls() {
+      document.getElementById('storageToggle').addEventListener('change', (event) => {
+        state.storageEnabled = event.target.checked;
+        renderDashboard();
+      });
+      document.getElementById('serverToggle').addEventListener('change', (event) => {
+        state.serverEnabled = event.target.checked;
+        renderDashboard();
+      });
+      document.getElementById('poolSize').addEventListener('input', (event) => {
+        state.poolSizeGb = Number(event.target.value);
+        renderDashboard();
+      });
+      document.getElementById('volumeCount').addEventListener('input', (event) => {
+        state.volumeCount = Number(event.target.value);
+        renderStorageVolumes();
+        renderDashboard();
+      });
+
+      setInterval(() => {
+        state.vms.forEach(vm => {
+          if (vm.bootState === 'booting') {
+            vm.bootElapsed = Math.min(vm.bootTotal, vm.bootElapsed + 0.2);
+            vm.bootPercent = Math.round((vm.bootElapsed / vm.bootTotal) * 100);
+            if (vm.bootElapsed >= vm.bootTotal) {
+              vm.bootState = 'ready';
+              vm.running = true;
+              vm.bootPercent = 100;
+              vm.cpu = Math.max(20, vm.cpu);
+              vm.ramUse = Math.max(15, vm.ramUse);
+              vm.storageUse = Math.max(20, vm.storageUse);
+            }
+          } else if (vm.running) {
+            vm.cpu = Math.min(95, Math.max(20, vm.cpu + (Math.random() > 0.5 ? 4 : -4)));
+            vm.ramUse = Math.min(95, Math.max(15, vm.ramUse + (Math.random() > 0.5 ? 3 : -3)));
+            vm.storageUse = Math.min(95, Math.max(20, vm.storageUse + (Math.random() > 0.5 ? 2 : -2)));
+          } else {
+            vm.cpu = 0;
+            vm.ramUse = 0;
+            vm.storageUse = 0;
+          }
+        });
+        renderVMs();
+        renderDashboard();
+      }, 200);
+    }
+
+    renderServices();
+    renderDeployment();
+    renderStorageVolumes();
+    renderVMs();
+    renderDashboard();
+    setupControls();
+  </script>
+</body>
+</html>

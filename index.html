@@ -592,6 +592,24 @@
       font-size: 0.8rem;
     }
 
+    .log-list {
+      display: grid;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      max-height: 210px;
+      overflow: auto;
+    }
+
+    .log-item {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      line-height: 1.4;
+    }
+
     .legend {
       display: flex;
       gap: 10px;
@@ -718,6 +736,7 @@
           <div class="kpi-card"><strong>Storage Allocation</strong><span class="value" id="kpiStorage">0 / 0</span></div>
           <div class="kpi-card"><strong>Architecture Label</strong><span class="value" id="kpiLabel">Public Cloud / PaaS / Server Virtualization</span></div>
           <div class="kpi-card"><strong>Boot Trace</strong><div class="value" id="bootTrace" style="font-size: 0.94rem; line-height: 1.4; margin-top: 6px;">No VM booting right now.</div></div>
+          <div class="kpi-card"><strong>Action Log</strong><div class="log-list" id="actionLog"></div></div>
         </div>
       </div>
     </section>
@@ -808,7 +827,8 @@
         { id: 3, name: 'App-VM03', vcpu: 2, ram: 6, storage: 100, running: false, bootState: 'stopped', bootElapsed: 0, bootTotal: 5, bootPercent: 0, cpu: 0, ramUse: 0, storageUse: 0 },
         { id: 4, name: 'Test-VM04', vcpu: 1, ram: 2, storage: 50, running: true, bootState: 'ready', bootElapsed: 0, bootTotal: 5, bootPercent: 100, cpu: 22, ramUse: 18, storageUse: 40 }
       ],
-      activeBootVmId: null
+      activeBootVmId: null,
+      logs: []
     };
 
     function formatGb(value) {
@@ -818,6 +838,19 @@
     function formatTb(valueGb) {
       const tb = valueGb / 1024;
       return tb >= 1 ? `${tb.toFixed(1)} TB` : `${valueGb} GB`;
+    }
+
+    function logAction(message) {
+      const stamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      state.logs.unshift(`[${stamp}] ${message}`);
+      state.logs = state.logs.slice(0, 10);
+      renderLog();
+    }
+
+    function renderLog() {
+      const container = document.getElementById('actionLog');
+      if (!container) return;
+      container.innerHTML = state.logs.length ? state.logs.map(entry => `<div class="log-item">${entry}</div>`).join('') : '<div class="log-item">No actions yet.</div>';
     }
 
     function startVmBoot(vm) {
@@ -864,6 +897,7 @@
         `;
         card.addEventListener('click', () => {
           state.service = model.id;
+          logAction(`Selected service model: ${model.title}`);
           renderServices();
           renderDashboard();
         });
@@ -890,6 +924,7 @@
         `;
         card.querySelector('.toggle-btn').addEventListener('click', () => {
           state.deployment = model.id;
+          logAction(`Selected deployment model: ${model.title}`);
           renderDeployment();
           renderDashboard();
         });
@@ -928,8 +963,10 @@
           const index = Number(event.target.dataset.index);
           if (event.target.type === 'text') {
             state.volumes[index].name = event.target.value;
+            logAction(`Renamed volume to ${event.target.value}`);
           } else {
             state.volumes[index].capacity = Number(event.target.value || 0);
+            logAction(`Adjusted ${state.volumes[index].name} to ${event.target.value} GB`);
           }
           renderDashboard();
         });
@@ -986,6 +1023,7 @@
         card.querySelector('.toggle-btn').addEventListener('click', () => {
           if (vm.bootState === 'booting') {
             stopVmBoot(vm);
+            logAction(`Stopped ${vm.name}`);
             return;
           }
           if (vm.running) {
@@ -996,8 +1034,10 @@
             vm.cpu = 0;
             vm.ramUse = 0;
             vm.storageUse = 0;
+            logAction(`Stopped ${vm.name}`);
           } else {
             startVmBoot(vm);
+            logAction(`Started ${vm.name} and attached it to the host`);
           }
           renderVMs();
           renderDashboard();
@@ -1056,6 +1096,8 @@
       const runningVms = state.vms.filter(vm => vm.running);
       const storageEnabled = state.storageEnabled;
       const serverEnabled = state.serverEnabled;
+      const serviceImpact = service.id === 'iaas' ? 'Customer manages app, runtime, and OS' : service.id === 'paas' ? 'Provider manages runtime and OS; customer manages app' : 'Provider manages the full application stack';
+      const deploymentImpact = deployment.id === 'private' ? 'Single-tenant on-prem infrastructure' : deployment.id === 'public' ? 'Shared provider infrastructure' : 'Mixed on-prem and cloud resources';
 
       // background panel
       ctx.fillStyle = '#07111f';
@@ -1072,6 +1114,17 @@
       ctx.font = '14px Segoe UI';
       ctx.fillStyle = '#8ea6bd';
       ctx.fillText('Service + deployment + virtualization + VMs', 48, 84);
+
+      ctx.fillStyle = 'rgba(46,196,182,0.14)';
+      ctx.fillRect(40, 96, 180, 70);
+      ctx.strokeStyle = 'rgba(46,196,182,0.28)';
+      ctx.strokeRect(40, 96, 180, 70);
+      ctx.fillStyle = '#e8f5ff';
+      ctx.font = '13px Segoe UI';
+      ctx.fillText('Service impact', 56, 118);
+      ctx.fillStyle = '#8ea6bd';
+      ctx.font = '12px Segoe UI';
+      ctx.fillText(serviceImpact, 56, 140);
 
       // layers
       const layers = [
@@ -1103,8 +1156,29 @@
       ctx.fillText(`${deployment.title}`, 320, 150);
       ctx.font = '13px Segoe UI';
       ctx.fillStyle = '#8ea6bd';
-      ctx.fillText(deployment.id === 'private' ? 'On-prem servers' : deployment.id === 'public' ? 'Provider data center' : 'On-prem + provider', 320, 180);
-      ctx.fillText(deployment.id === 'hybrid' ? 'Secure link between sites' : 'Shared resources', 320, 205);
+      ctx.fillText(deploymentImpact, 320, 180);
+      if (deployment.id === 'private') {
+        ctx.fillStyle = '#2ec4b6';
+        ctx.fillRect(330, 205, 60, 40);
+        ctx.fillStyle = '#e8f5ff';
+        ctx.fillText('On-prem', 338, 230);
+      } else if (deployment.id === 'public') {
+        ctx.fillStyle = '#ffc857';
+        ctx.fillRect(330, 205, 70, 40);
+        ctx.fillStyle = '#07111f';
+        ctx.fillText('Cloud', 348, 230);
+      } else {
+        ctx.fillStyle = '#2ec4b6';
+        ctx.fillRect(330, 205, 50, 40);
+        ctx.fillStyle = '#ffc857';
+        ctx.fillRect(390, 205, 60, 40);
+        ctx.strokeStyle = '#2ec4b6';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(380, 225);
+        ctx.lineTo(390, 225);
+        ctx.stroke();
+      }
 
       // virtualization zone
       ctx.fillStyle = '#142b46';
@@ -1195,18 +1269,22 @@
     function setupControls() {
       document.getElementById('storageToggle').addEventListener('change', (event) => {
         state.storageEnabled = event.target.checked;
+        logAction(`Storage virtualization ${event.target.checked ? 'enabled' : 'disabled'}`);
         renderDashboard();
       });
       document.getElementById('serverToggle').addEventListener('change', (event) => {
         state.serverEnabled = event.target.checked;
+        logAction(`Server virtualization ${event.target.checked ? 'enabled' : 'disabled'}`);
         renderDashboard();
       });
       document.getElementById('poolSize').addEventListener('input', (event) => {
         state.poolSizeGb = Number(event.target.value);
+        logAction(`Storage pool resized to ${formatTb(Number(event.target.value))}`);
         renderDashboard();
       });
       document.getElementById('volumeCount').addEventListener('input', (event) => {
         state.volumeCount = Number(event.target.value);
+        logAction(`Volume count changed to ${event.target.value}`);
         renderStorageVolumes();
         renderDashboard();
       });
@@ -1244,6 +1322,7 @@
     renderStorageVolumes();
     renderVMs();
     renderDashboard();
+    renderLog();
     setupControls();
   </script>
 </body>

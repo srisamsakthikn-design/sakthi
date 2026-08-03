@@ -378,6 +378,44 @@
       align-items: center;
     }
 
+    .load-card {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      display: grid;
+      gap: 6px;
+    }
+
+    .load-label {
+      color: var(--muted);
+      font-size: 0.84rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .load-meter {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      overflow: hidden;
+    }
+
+    .load-meter > span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--teal), var(--amber));
+      transition: width 180ms ease;
+    }
+
+    .load-value {
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
     .host-box, .hypervisor, .vm-box, .resource-layer {
       border-radius: 14px;
       padding: 10px;
@@ -715,6 +753,11 @@
             <div class="hypervisor">Hypervisor<br /><small>Type 1</small></div>
             <div class="resource-layer">CPU / RAM Pool<br /><small>Shared resources</small></div>
             <div class="vm-box">VMs<br /><small>Multiple guests</small></div>
+          </div>
+          <div class="load-card">
+            <div class="load-label">Physical Server Load</div>
+            <div class="load-meter"><span id="serverLoadBar" style="width: 0%;"></span></div>
+            <div class="load-value" id="serverLoadValue">0%</div>
           </div>
           <div class="legend">
             <span><i style="background: var(--teal);"></i>Enabled</span>
@@ -1054,15 +1097,27 @@
       });
     }
 
-    function renderSummary() {
+    function computeHostLoad() {
       const runningVms = state.vms.filter(vm => vm.running);
       const totalCpu = runningVms.reduce((sum, vm) => sum + vm.vcpu * (vm.cpu / 100), 0);
       const totalRam = runningVms.reduce((sum, vm) => sum + vm.ram * (vm.ramUse / 100), 0);
       const totalStorage = runningVms.reduce((sum, vm) => sum + vm.storage * (vm.storageUse / 100), 0);
-      const hostCpuPct = Math.min(100, Math.round((totalCpu / 24) * 100));
-      const hostRamPct = Math.min(100, Math.round((totalRam / 32) * 100));
-      const hostStoragePct = Math.min(100, Math.round((totalStorage / 600) * 100));
+
+      const serviceBias = state.service === 'iaas' ? 18 : state.service === 'paas' ? 12 : 8;
+      const deploymentBias = state.deployment === 'private' ? 14 : state.deployment === 'public' ? 16 : 15;
+      const virtualizationBias = (state.serverEnabled ? 10 : 0) + (state.storageEnabled ? 8 : 0);
+      const storagePressure = Math.min(20, Math.round((state.volumes.reduce((sum, vol) => sum + vol.capacity, 0) / state.poolSizeGb) * 100));
+
+      const hostCpuPct = Math.min(100, Math.round((totalCpu / 24) * 100 + serviceBias * 0.35 + deploymentBias * 0.15 + virtualizationBias * 0.25));
+      const hostRamPct = Math.min(100, Math.round((totalRam / 32) * 100 + serviceBias * 0.25 + deploymentBias * 0.2 + virtualizationBias * 0.2 + storagePressure * 0.2));
+      const hostStoragePct = Math.min(100, Math.round((totalStorage / 600) * 100 + serviceBias * 0.2 + deploymentBias * 0.1 + virtualizationBias * 0.15 + storagePressure * 0.3));
       const hostUtil = Math.round((hostCpuPct + hostRamPct + hostStoragePct) / 3);
+
+      return { hostCpuPct, hostRamPct, hostStoragePct, hostUtil, totalCpu, totalRam, totalStorage };
+    }
+
+    function renderSummary() {
+      const { hostCpuPct, hostRamPct, hostStoragePct, hostUtil, totalCpu, totalRam, totalStorage } = computeHostLoad();
       const container = document.getElementById('hostSummary');
       container.innerHTML = `
         <div class="summary-card">
@@ -1078,13 +1133,15 @@
           <span class="value">${totalStorage.toFixed(0)} / 600 GB</span>
         </div>
         <div class="summary-card">
-          <div class="label">Host Utilization</div>
+          <div class="label">Physical Server Load</div>
           <span class="value">${hostUtil}%</span>
         </div>
       `;
-      document.getElementById('kpiRunning').textContent = `${runningVms.length}`;
+      document.getElementById('kpiRunning').textContent = `${state.vms.filter(vm => vm.running).length}`;
       document.getElementById('kpiUtil').textContent = `${hostUtil}%`;
       document.getElementById('kpiStorage').textContent = `${Math.round(totalStorage)}/${600} GB`;
+      document.getElementById('serverLoadBar').style.width = `${hostUtil}%`;
+      document.getElementById('serverLoadValue').textContent = `${hostUtil}%`;
 
       const bootVm = state.vms.find(vm => vm.bootState === 'booting') || state.vms.find(vm => vm.id === state.activeBootVmId) || state.vms.find(vm => vm.running && vm.id === state.activeBootVmId) || null;
       if (bootVm) {
@@ -1104,6 +1161,7 @@
       const runningVms = state.vms.filter(vm => vm.running);
       const storageEnabled = state.storageEnabled;
       const serverEnabled = state.serverEnabled;
+      const hostLoad = computeHostLoad();
       const serviceImpact = service.id === 'iaas' ? 'Customer manages app, runtime, and OS' : service.id === 'paas' ? 'Provider manages runtime and OS; customer manages app' : 'Provider manages the full application stack';
       const deploymentImpact = deployment.id === 'private' ? 'Single-tenant on-prem infrastructure' : deployment.id === 'public' ? 'Shared provider infrastructure' : 'Mixed on-prem and cloud resources';
 
@@ -1241,6 +1299,8 @@
       ctx.fillStyle = '#8ea6bd';
       ctx.font = '13px Segoe UI';
       ctx.fillText(runningVms.map(vm => vm.name).join(' • ') || 'No VMs running', 320, 385);
+      ctx.fillStyle = '#ffc857';
+      ctx.fillText(`Host load: ${hostLoad.hostUtil}%`, 320, 405);
 
       // resource chart
       const chartY = 305;
